@@ -156,13 +156,13 @@ const Category = () => {
       <div className="absolute overflow-hidden top-14 border border-gray-200 rounded-xl m-2 bg-white px-5 inset-0 left-45">
         <div className="flex justify-between items-center py-2">
           <h1 className="fonts text-2xl font-semibold py-2">Category</h1>
-          {/* <Button
+          <Button
             className=" text-xl"
             onClick={() => navigate('/lm/addCategory')}
             loading={loading}
           >
             <PlusOutlined /> Add Category
-          </Button> */}
+          </Button>
         </div>
 
         <hr className='border-gray-200'/>

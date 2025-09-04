@@ -10,7 +10,7 @@ const useAddBundle = () => {
       console.log( response.data);
       return response.data;
     } catch (error) {
-      throw error;
+      throw error;  
     }
   };
 

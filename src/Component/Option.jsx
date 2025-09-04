@@ -36,10 +36,10 @@ const Option = () => {
             <div
               key={opt.short}
               onClick={() => navigate(opt.path)}
-              className="flex items-center gap-4 p-4 border border-gray-300 rounded-lg cursor-pointer hover:shadow transition"
+              className="flex items-center gap-4 p-3 border bg-zinc-50 border-gray-300 rounded-lg cursor-pointer hover:shadow transition"
             >
               <div
-                className={`w-10 h-10 flex items-center justify-center rounded-full text-white font-bold text-sm ${opt.color}`}
+                className={`px-1 py-1 flex items-center justify-center rounded-full text-white font-bold text-sm ${opt.color}`}
               >
                 {opt.short}
               </div>

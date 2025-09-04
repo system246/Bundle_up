@@ -9,7 +9,7 @@ const useAxios = () => {
   const [error, setError] = useState(null);
   const [filters, setFiltersState] = useState({ opcode: "", flag: "" });
   const [currentPage, setCurrentPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   const API_URL = `http://172.16.130.8:6060/collect/bundle/txn?size=${pageSize}&page=${
     currentPage === 0 ? 0 : currentPage - 1

@@ -62,18 +62,46 @@ const Dasbrd = () => {
   }, [selectedOpcode, selectedFlag]);
 
   // Handle flag update
-  const handleFlagUpdate = async () => {
+//   const handleFlagUpdate = async () => {
+//   if (!selectedRowKeys.length) {
+//     toast.warning("Please select at least one row.");
+//     return;
+//   }
+
+//   // Prepare only flag update payload
+//   const selectedItems = data
+//     .filter((item) => selectedRowKeys.includes(item.id))
+//     .map((item) => ({
+//       bundleId: item.bundleId,
+//       flag: item.flag === "INACTIVE" ? "ACTIVE" : "INACTIVE"
+//     }));
+
+//   try {
+//     setFlagLoading(true);
+//     await updateFlags(selectedItems);
+//     toast.success("Flags updated successfully!");
+//     setSelectedRowKeys([]);
+//     refetch();
+//   } catch (error) {
+//     console.error(error);
+//     toast.error("Flag update failed.");
+//   } finally {
+//     setFlagLoading(false);
+//   }
+// };
+
+const handleFlagUpdate = async () => {
   if (!selectedRowKeys.length) {
     toast.warning("Please select at least one row.");
     return;
   }
 
-  // Prepare only flag update payload
   const selectedItems = data
     .filter((item) => selectedRowKeys.includes(item.id))
     .map((item) => ({
       bundleId: item.bundleId,
-      flag: item.flag === "INACTIVE" ? "ACTIVE" : "INACTIVE"
+      flag: item.flag === "INACTIVE" ? "ACTIVE" : "INACTIVE",
+      channels: Array.isArray(item.channel) ? item.channel : []  // <-- include existing channels
     }));
 
   try {
@@ -90,6 +118,39 @@ const Dasbrd = () => {
   }
 };
 
+
+// const handleChannelUpdate = async () => {
+//   if (!selectedRowKeys.length) {
+//     toast.warning("Please select at least one row.");
+//     return;
+//   }
+//   if (!selectedChannels.length) {
+//     toast.warning("Please select at least one channel.");
+//     return;
+//   }
+
+//   const selectedItems = data
+//     .filter((item) => selectedRowKeys.includes(item.id))
+//     .map((item) => ({
+//       bundleId: item.bundleId,
+//       channels: selectedChannels
+//     }));
+
+//   try {
+//     setFlagLoading(true);
+//     await updateFlags(selectedItems); // <-- If you have a different API for channel update, call that instead
+//     toast.success("Channels updated successfully!");
+//     setSelectedRowKeys([]);
+//     setSelectedChannels([]);
+//     refetch();
+//   } catch (error) {
+//     console.error(error);
+//     toast.error("Channel update failed.");
+//   } finally {
+//     setFlagLoading(false);
+//   }
+// };
+
 const handleChannelUpdate = async () => {
   if (!selectedRowKeys.length) {
     toast.warning("Please select at least one row.");
@@ -104,12 +165,13 @@ const handleChannelUpdate = async () => {
     .filter((item) => selectedRowKeys.includes(item.id))
     .map((item) => ({
       bundleId: item.bundleId,
-      channels: selectedChannels
+      channels: selectedChannels,
+      flag: item.flag   // <-- keep previous flag as is
     }));
 
   try {
     setFlagLoading(true);
-    await updateFlags(selectedItems); // <-- If you have a different API for channel update, call that instead
+    await updateFlags(selectedItems);
     toast.success("Channels updated successfully!");
     setSelectedRowKeys([]);
     setSelectedChannels([]);
@@ -121,7 +183,6 @@ const handleChannelUpdate = async () => {
     setFlagLoading(false);
   }
 };
-
 
   const openEditModal = (record) => {
     setSelectedBundle(record);
@@ -183,16 +244,12 @@ const handleChannelUpdate = async () => {
     },
   ];
 
-  if (error) {
-    return (
-      <div className="p-6 text-red-500">
-        <p>Error: {error.message || "Failed to load data."}</p>
-        <Button type="primary" onClick={refetch} className="mt-4">
-          Retry
-        </Button>
-      </div>
-    );
-  }
+{error && (
+  <div className="p-4 my-2 bg-red-100 text-red-600 rounded-md">
+    Error: {error.message || "Failed to load data."}{" "}
+    <Button type="link" onClick={refetch}>Retry</Button>
+  </div>
+)}
 
   return (
     <div className="absolute top-14 px-3 m-2 inset-0 md:left-[180px] fonts rounded-lg border border-gray-200 overflow-x-hidden overflow-y-auto">
@@ -271,7 +328,7 @@ const handleChannelUpdate = async () => {
                 loading={flagLoading}
                 onClick={handleFlagUpdate}
               >
-                Update
+                Active/InActive
               </Button>
               <Button
                 type="primary"
@@ -335,7 +392,7 @@ const handleChannelUpdate = async () => {
             current: currentPage,        // <-- add this (your state)
             pageSize: pageSize,
             showSizeChanger: true,
-            pageSizeOptions: ["20", "50", "180"],
+            pageSizeOptions: ["60", "50", "180"],
             onChange: (page, pageSize) => {
               setCurrentPage(page);
               setPageSize(pageSize);

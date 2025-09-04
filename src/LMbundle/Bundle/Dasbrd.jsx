@@ -58,53 +58,131 @@ const Dasbrd = () => {
     if (selectedOpcode) filters.opcode = selectedOpcode;
     if (selectedFlag) filters.flag = selectedFlag;
     setFilters(filters);
-    refetch();
+    // refetch();
   }, [selectedOpcode, selectedFlag]);
 
   // Handle flag update
-  const handleFlagUpdate = async () => {
-    if (!selectedRowKeys.length) {
-      toast.warning("Please select at least one row.");
-      return;
-    }
+//   const handleFlagUpdate = async () => {
+//   if (!selectedRowKeys.length) {
+//     toast.warning("Please select at least one row.");
+//     return;
+//   }
 
-    const selectedItems = data
-      .filter((item) => selectedRowKeys.includes(item.id))
-      .map((item) => {
-        const isActivating = item.flag === "INACTIVE";
-        return {
-          bundleId: item.bundleId,
-          flag: isActivating ? "ACTIVE" : "INACTIVE",
-          channels: isActivating
-            ? selectedChannels
-            : Array.isArray(item.channel)
-            ? item.channel
-            : [item.channel],
-        };
-      });
+//   // Prepare only flag update payload
+//   const selectedItems = data
+//     .filter((item) => selectedRowKeys.includes(item.id))
+//     .map((item) => ({
+//       bundleId: item.bundleId,
+//       flag: item.flag === "INACTIVE" ? "ACTIVE" : "INACTIVE"
+//     }));
 
-    if (
-      selectedItems.some(
-        (item) => item.flag === "ACTIVE" && !selectedChannels.length
-      )
-    ) {
-      toast.warning("Please select channel(s) when activating.");
-      return;
-    }
+//   try {
+//     setFlagLoading(true);
+//     await updateFlags(selectedItems);
+//     toast.success("Flags updated successfully!");
+//     setSelectedRowKeys([]);
+//     refetch();
+//   } catch (error) {
+//     console.error(error);
+//     toast.error("Flag update failed.");
+//   } finally {
+//     setFlagLoading(false);
+//   }
+// };
 
-    try {
-      setFlagLoading(true);
-      await updateFlags(selectedItems);
-      toast.success("Flags updated successfully!");
-      setSelectedRowKeys([]);
-      setSelectedChannels([]);
-      refetch();
-    } catch (error) {
-      toast.error("Flag update failed.");
-    } finally {
-      setFlagLoading(false);
-    }
-  };
+const handleFlagUpdate = async () => {
+  if (!selectedRowKeys.length) {
+    toast.warning("Please select at least one row.");
+    return;
+  }
+
+  const selectedItems = data
+    .filter((item) => selectedRowKeys.includes(item.id))
+    .map((item) => ({
+      bundleId: item.bundleId,
+      flag: item.flag === "INACTIVE" ? "ACTIVE" : "INACTIVE",
+      channels: Array.isArray(item.channel) ? item.channel : []  // <-- include existing channels
+    }));
+
+  try {
+    setFlagLoading(true);
+    await updateFlags(selectedItems);
+    toast.success("Flags updated successfully!");
+    setSelectedRowKeys([]);
+    refetch();
+  } catch (error) {
+    console.error(error);
+    toast.error("Flag update failed.");
+  } finally {
+    setFlagLoading(false);
+  }
+};
+
+
+// const handleChannelUpdate = async () => {
+//   if (!selectedRowKeys.length) {
+//     toast.warning("Please select at least one row.");
+//     return;
+//   }
+//   if (!selectedChannels.length) {
+//     toast.warning("Please select at least one channel.");
+//     return;
+//   }
+
+//   const selectedItems = data
+//     .filter((item) => selectedRowKeys.includes(item.id))
+//     .map((item) => ({
+//       bundleId: item.bundleId,
+//       channels: selectedChannels
+//     }));
+
+//   try {
+//     setFlagLoading(true);
+//     await updateFlags(selectedItems); // <-- If you have a different API for channel update, call that instead
+//     toast.success("Channels updated successfully!");
+//     setSelectedRowKeys([]);
+//     setSelectedChannels([]);
+//     refetch();
+//   } catch (error) {
+//     console.error(error);
+//     toast.error("Channel update failed.");
+//   } finally {
+//     setFlagLoading(false);
+//   }
+// };
+
+const handleChannelUpdate = async () => {
+  if (!selectedRowKeys.length) {
+    toast.warning("Please select at least one row.");
+    return;
+  }
+  if (!selectedChannels.length) {
+    toast.warning("Please select at least one channel.");
+    return;
+  }
+
+  const selectedItems = data
+    .filter((item) => selectedRowKeys.includes(item.id))
+    .map((item) => ({
+      bundleId: item.bundleId,
+      channels: selectedChannels,
+      flag: item.flag   // <-- keep previous flag as is
+    }));
+
+  try {
+    setFlagLoading(true);
+    await updateFlags(selectedItems);
+    toast.success("Channels updated successfully!");
+    setSelectedRowKeys([]);
+    setSelectedChannels([]);
+    refetch();
+  } catch (error) {
+    console.error(error);
+    toast.error("Channel update failed.");
+  } finally {
+    setFlagLoading(false);
+  }
+};
 
   const openEditModal = (record) => {
     setSelectedBundle(record);
@@ -184,7 +262,7 @@ const Dasbrd = () => {
         <h1 className="fonts text-2xl font-semibold">BUNDLE</h1>
         <Button
           type="primary"
-          onClick={() => navigate("/vodacom/DashTable")}
+          onClick={() => navigate("/lm/DashTable")}
           loading={loading}
         >
           Advance search
@@ -254,7 +332,7 @@ const Dasbrd = () => {
                 loading={flagLoading}
                 onClick={handleFlagUpdate}
               >
-                Update
+                Active/InActive
               </Button>
               <Button
                 type="primary"
@@ -267,12 +345,13 @@ const Dasbrd = () => {
           </div>
 
           {/* Channel Selector if rows selected */}
-          {selectedRowKeys.length > 0 && (
-            <div className="flex items-center gap-3 bg-red-100 border border-red-300 p-3 rounded-md">
-              <label className="text-black font-medium text-md">
-                Select Channel before update:
-              </label>
-              <Select
+         {selectedRowKeys.length > 0 && (
+  <div className="flex items-center gap-3 bg-red-100 border  border-red-300 p-3 rounded-md">
+    <label className="text-black font-medium text-md whitespace-nowrap">
+      Add Channel:
+    </label>
+          <div className="flex justify-between  items-center w-full">
+             <Select
                 mode="multiple"
                 allowClear
                 placeholder="Choose channels"
@@ -287,8 +366,19 @@ const Dasbrd = () => {
                   </Option>
                 ))}
               </Select>
-            </div>
-          )}
+
+    {/* New Button for Channel Update */}
+          <Button
+            type="primary"
+            loading={flagLoading}
+            onClick={handleChannelUpdate}
+          >
+            Update Channel
+          </Button>
+          </div>
+  </div>
+)}
+
         </div>
 
         {/* Table */}
@@ -306,7 +396,7 @@ const Dasbrd = () => {
             current: currentPage,        // <-- add this (your state)
             pageSize: pageSize,
             showSizeChanger: true,
-            pageSizeOptions: ["20", "50", "180"],
+            pageSizeOptions: ["60", "50", "180"],
             onChange: (page, pageSize) => {
               setCurrentPage(page);
               setPageSize(pageSize);
