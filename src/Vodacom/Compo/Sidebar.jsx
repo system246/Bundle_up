@@ -15,8 +15,8 @@ const Sidebar = () => {
         { label: "Status", icon: <MdPendingActions />, path: "/vodacom/status" },
 
     { label: "Bundle", icon: <MdSpaceDashboard />, path: "/vodacom/bundle", reload: true },
-    // { label: "Category", icon: <TbReportAnalytics />, path: "/category" },
-    // { label: "Validity", icon: <FaFileAlt />, path: "/validity" },
+    { label: "Category", icon: <TbReportAnalytics />, path: "/vodacom/category" },
+    { label: "Validity", icon: <FaFileAlt />, path: "/vodacom/validity" },
     { label: "OPCODE", icon: <FaFile />, path: "/vodacom/opcodes" },
     { label: "Channel", icon: <FaRegFileAlt />, path: "/vodacom/channel" }, // Added Channel menu item
   ];

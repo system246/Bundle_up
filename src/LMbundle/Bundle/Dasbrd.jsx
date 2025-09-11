@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Table, Button, Select } from "antd";
+import { Table, Button, Select,Modal} from "antd";
+
 import { PlusOutlined } from "@ant-design/icons";
 import { toast, ToastContainer } from "react-toastify";
 
@@ -36,6 +37,10 @@ const Dasbrd = () => {
   const { data: channels = [], fetchchnlData } = useChannelHook();
   const navigate = useNavigate();
 
+const [languageModalVisible, setLanguageModalVisible] = useState(false);
+const [selectedTranslations, setSelectedTranslations] = useState([]);
+
+
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedChannels, setSelectedChannels] = useState([]);
   const [flagLoading, setFlagLoading] = useState(false);
@@ -44,6 +49,32 @@ const Dasbrd = () => {
   const [selectedOpcode, setSelectedOpcode] = useState("");
   const [selectedFlag, setSelectedFlag] = useState("");
   const [selectedBundle, setSelectedBundle] = useState(null);
+
+
+  // --------------------------hardcoded data---------------
+
+  const sampleTranslations = [
+  {
+    languageCode: "us",
+    bundleName: "Unlimited 7D",
+    bundleDescription: "Unlimited internet access",
+    bundleDetailsDescription: "Valid for 7 days, terms apply",
+  },
+  {
+    languageCode: "sw",
+    bundleName: "Intaneti Isiyo na Kikomo",
+    bundleDescription: "Intaneti bila mipaka kwa siku 7",
+    bundleDetailsDescription: "Inatumika nchi nzima, masharti yatatumika",
+  },
+  {
+    languageCode: "hi",
+    bundleName: "अनलिमिटेड डेटा 7D",
+    bundleDescription: "7 दिनों के लिए अनलिमिटेड इंटरनेट उपयोग",
+    bundleDetailsDescription: "संपूर्ण देश में वैध, नियम और शर्तें लागू",
+  },
+];
+
+  // --------------------------hardcoded data---------------
 
   // Fetch Channels & Opcodes on mount
   useEffect(() => {
@@ -117,6 +148,19 @@ const handleFlagUpdate = async () => {
     setFlagLoading(false);
   }
 };
+// -------------------------------------------------------
+
+const openLanguageModal = () => {
+  setSelectedTranslations(sampleTranslations);
+  setLanguageModalVisible(true);
+};
+// -------------------------------------------------------
+
+// const openLanguageModal = (translations) => {
+//   setSelectedTranslations(translations || []);
+//   setLanguageModalVisible(true);
+// };
+
 
 
 // const handleChannelUpdate = async () => {
@@ -242,6 +286,17 @@ const handleChannelUpdate = async () => {
         <Button onClick={() => openEditModal(record)}>Edit</Button>
       ),
     },
+    {
+        title: "Language",
+        fixed: "right",
+        render: (_, record) => (
+        <Button type="primary" onClick={openLanguageModal}>
+        Test Modal
+      </Button>
+
+  ),
+}
+
   ];
 
   if (error) {
@@ -384,6 +439,7 @@ const handleChannelUpdate = async () => {
         {/* Table */}
         <Table
           className="fonts"
+          size="small"
           bordered
           loading={loading}
           dataSource={data}
@@ -413,6 +469,50 @@ const handleChannelUpdate = async () => {
         onSuccess={fetchDataAgain}
         initialData={selectedBundle}
       />
+
+      {/* <Modal
+  title="Bundle Translations"
+  visible={languageModalVisible}
+  onCancel={() => setLanguageModalVisible(false)}
+  footer={null}
+  width={700}
+>
+  <Table
+    dataSource={selectedTranslations}
+    rowKey={(item) => item.languageCode}
+    pagination={false}
+    bordered
+    columns={[
+      { title: "Language", dataIndex: "languageCode" },
+      { title: "Bundle Name", dataIndex: "bundleName" },
+      { title: "Description", dataIndex: "bundleDescription" },
+      { title: "Details", dataIndex: "bundleDetailsDescription" },
+    ]}
+  />
+</Modal> */}
+<Modal
+  title="Bundles"
+  visible={languageModalVisible}
+  onCancel={() => setLanguageModalVisible(false)}
+  footer={null}
+  width={700}
+>
+  <Table
+    dataSource={selectedTranslations}
+    rowKey={(item) => item.languageCode}
+    pagination={false}
+    bordered
+    columns={[
+      { title: "Language", dataIndex: "languageCode" },
+      { title: "Bundle Name", dataIndex: "bundleName" },
+      { title: "Description", dataIndex: "bundleDescription" },
+      { title: "Details", dataIndex: "bundleDetailsDescription" },
+    ]}
+  />
+</Modal>
+
+
+      
       <AddBundleModal
         visible={addBundleModalVisible}
         onClose={() => setAddBundleModalVisible(false)}

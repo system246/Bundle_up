@@ -15,6 +15,7 @@ import Home_Page from '../LMbundle/Dashboard/Home_Page';
 import PrivateRoute from '../LMbundle/compo/PrivateRoutee';
 import Channel from '../LMbundle/Channel/Channel';
 import Add_Channel from '../LMbundle/Channel/Add_Channel';
+import Language  from "../LMbundle/Lang/Language";
 
 const LMContent = () => {
   const location = useLocation();
@@ -42,6 +43,9 @@ const LMContent = () => {
           <Route path="addOpcode" element={<AddOpcode />} />
           <Route path="channel" element={<Channel />} />
           <Route path="addChannel" element={<Add_Channel />} />
+                    <Route path="Language" element={<Language />} />
+
+           
         </Route>
       </Routes>
     </>

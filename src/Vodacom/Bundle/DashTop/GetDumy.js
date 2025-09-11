@@ -24,7 +24,7 @@ const useBundleFetch = () => {
       console.log("Sending XML payload:", xmlData);
 
       const response = await axios.post(
-        'http://172.16.130.8:7070/v2/collect/bundle/getAllBundle',
+        'http://172.16.130.8:7070/v2/collect/bundle/axi/getAllBundle',
         xmlData,
         {
  headers: {

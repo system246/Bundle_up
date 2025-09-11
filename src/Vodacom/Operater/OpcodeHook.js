@@ -2,7 +2,7 @@ import { useState } from 'react';
 import axios from 'axios';
 
 // Define base URL once at the top
-const BASE_URL = 'http://172.16.130.8:7070/v2/collect/bundle';
+const BASE_URL = 'http://172.16.130.8:7070/v2/collect/bundle/axi';
 
 const useGetopcodeHook = () => {
   const [data, setData] = useState([]);

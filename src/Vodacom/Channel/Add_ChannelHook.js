@@ -39,7 +39,7 @@ import axios from "axios";
 const addChannelAPI = async (payload) => {
   try {
     const response = await axios.post(
-      "http://172.16.130.8:7070/v2/collect/bundle/insert-channel",
+      "http://172.16.130.8:7070/v2/collect/bundle/axi/insert-channel",
       payload,
       {
          headers: {

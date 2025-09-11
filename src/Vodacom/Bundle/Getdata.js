@@ -11,7 +11,7 @@ const useAxios = () => {
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(22);
 
-  const API_URL = `http://172.16.130.8:7070/v2/collect/bundle/txn?size=${pageSize}&page=${
+  const API_URL = `http://172.16.130.8:7070/v2/collect/bundle/axi/txn?size=${pageSize}&page=${
     currentPage === 0 ? 0 : currentPage - 1
   }`;
 

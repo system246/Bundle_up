@@ -97,7 +97,7 @@ const handleFlagUpdate = async () => {
   }
 
   const selectedItems = data
-    .filter((item) => selectedRowKeys.includes(item.id))
+    .filter((item) => selectedRowKeys.includes(item.axiBunId))
     .map((item) => ({
       bundleId: item.bundleId,
       flag: item.flag === "INACTIVE" ? "ACTIVE" : "INACTIVE",
@@ -162,7 +162,7 @@ const handleChannelUpdate = async () => {
   }
 
   const selectedItems = data
-    .filter((item) => selectedRowKeys.includes(item.id))
+    .filter((item) => selectedRowKeys.includes(item.axiBunId))
     .map((item) => ({
       bundleId: item.bundleId,
       channels: selectedChannels,
@@ -195,7 +195,7 @@ const handleChannelUpdate = async () => {
   };
 
   const columns = [
-    { title: "ID", dataIndex: "id" },
+    { title: "ID", dataIndex: "axiBunId" },
     { title: "Bundle ID", dataIndex: "bundleId" },
     { title: "Bundle Name", dataIndex: "bundleName" },
     { title: "Amount", dataIndex: "amount" },
@@ -384,7 +384,7 @@ const handleChannelUpdate = async () => {
           loading={loading}
           dataSource={data}
           columns={columns}
-          rowKey="id"
+          rowKey="axiBunId"
           rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }}
           pagination={{
             // defaultPageSize: 50,

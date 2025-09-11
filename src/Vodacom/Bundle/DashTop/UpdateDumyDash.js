@@ -17,7 +17,7 @@ const cleanedBundles = bundles.map(({ key, ...rest }) => ({
       console.log("Sending updated bundle JSON:", cleanedBundles);
 
       const response = await axios.post(
-        "http://172.16.130.8:7070/v2/collect/bundle/bundleUpdateList",
+        "http://172.16.130.8:7070/v2/collect/bundle/axi/bundleUpdateList",
         cleanedBundles,
         {
           headers: {

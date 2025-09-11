@@ -53,7 +53,7 @@ const useUpdtFlagchnl = () => {
 
     try {
       const response = await axios.post(
-     "http://172.16.130.8:7070/v2/collect/bundle/add-channels",
+     "http://172.16.130.8:7070/v2/collect/bundle/axi/add-channels",
         selectedItems, // Use the selectedItems directly which already contain the toggled flags
         { headers: { Authorization: "1234rt", "Content-Type": "application/json", } }
       );

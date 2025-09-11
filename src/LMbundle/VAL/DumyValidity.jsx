@@ -1,67 +1,60 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Button, Dropdown, Space, Modal, Select } from 'antd';
-import { DownOutlined, UserOutlined, PlusOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
-import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
-import useValidityFetch from './ValidHook';
-import updateValidityAPI from './UpdateValidityRow';
-import update from 'immutability-helper';
-import { toast } from 'react-toastify';
-import useGetopcodeHook from '../Operater/OpcodeHook';
-import useCategoryFetch from '../Category/CategoryHook';
+import React, { useState, useEffect, useRef } from "react";
+import { Button, Modal, Select } from "antd";
+import { DndProvider, useDrag, useDrop } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
+import useValidityFetch from "./ValidHook";
+import updateValidityAPI from "./UpdateValidityRow";
+import update from "immutability-helper";
+import { toast } from "react-toastify";
+import useGetopcodeHook from "../Operater/OpcodeHook";
+import useCategoryFetch from "../Category/CategoryHook";
 import useChannelHook from "../Channel/GetHook";
+import useLanguageHook from "../Lang/GetHook";
 
- 
 const { Option } = Select;
- 
-// const channelItems = [
-//   { label: 'USSD', key: 'USSD', icon: <UserOutlined /> },
-//   { label: 'APP', key: 'APP', icon: <UserOutlined /> },
-// ];
- 
+
 const DumyValid = () => {
-  const navigate = useNavigate();
   const { validities, loading, fetchValidity } = useValidityFetch();
- 
-  const [opcode, setOpcode] = useState('');
-  const [channel, setChannel] = useState('');
-  const [category, setCategory] = useState('');
+
+  const [opcode, setOpcode] = useState("");
+  const [channel, setChannel] = useState("");
+  const [category, setCategory] = useState("");
+  const [languageCode, setLanguageCode] = useState("");
   const [bundleList, setBundleList] = useState([]);
   const [updateLoading, setUpdateLoading] = useState(false);
- 
-  //-------------------------------for opcode
-  const {
-    data: opcodes = [],
-    loading: loadingOpcodes,
-    error: errorOpcodes,
-    fetchopData: fetchOpcodes,
-  } = useGetopcodeHook();
 
-const { data: channelList = [], fetchchnlData } = useChannelHook();
+  // ----------------------------- opcode + channel + language
+  const { data: opcodes = [], fetchopData: fetchOpcodes } = useGetopcodeHook();
+  const { data: channelList = [], fetchchnlData } = useChannelHook();
+  const { data: languageList = [], fetchLanguages } = useLanguageHook(); // ✅ fixed name
 
- 
   useEffect(() => {
-    fetchOpcodes(); // fetch without any params for now
-        fetchchnlData();
-
+    fetchOpcodes();
+    fetchchnlData();
   }, []);
- 
-  //---------------------------------------for category
-  const { categories = [], fetchCategories, loadingCategories, errorCategories } = useCategoryFetch();
+
+  // fetch languages whenever opcode + channel change
   useEffect(() => {
     if (opcode && channel) {
-      fetchCategories(opcode, channel);
+      fetchLanguages(opcode, channel);
     }
-  }, [opcode, channel]);
- 
- 
+  }, [opcode, channel, fetchLanguages]);
+
+  // ----------------------------- category
+  const { categories = [], fetchCategories, loadingCategories } = useCategoryFetch();
   useEffect(() => {
-  if (Array.isArray(validities)) {
-    setBundleList(validities);
-  }
-}, [validities]);
- 
+    if (opcode && channel && languageCode) {
+      fetchCategories(opcode, channel, languageCode);
+    }
+  }, [opcode, channel, languageCode, fetchCategories]);
+
+  // keep local bundleList synced with hook validities
+  useEffect(() => {
+    if (Array.isArray(validities)) {
+      setBundleList(validities);
+    }
+  }, [validities]);
+
   const moveRow = (dragIndex, hoverIndex) => {
     if (dragIndex === hoverIndex) return;
     setBundleList((prevList) =>
@@ -73,100 +66,97 @@ const { data: channelList = [], fetchchnlData } = useChannelHook();
       })
     );
   };
- 
+
   const handleSubmit = async () => {
-    if (!opcode || !channel || !category) {
-      toast.warning('Please select OPCODE, CHANNEL, and CATEGORY');
+    if (!opcode || !channel || !category || !languageCode) {
+      toast.warning("Please select OPCODE, CHANNEL, LANGUAGE, and CATEGORY");
       return;
     }
- 
-    const loadingId = toast.loading('Fetching validities...');
-    const result = await fetchValidity(opcode, channel, category);
+
+    const loadingId = toast.loading("Fetching validities...");
+    const result = await fetchValidity(opcode, channel, languageCode, category);
     toast.dismiss(loadingId);
- 
+
     if (result.success) {
-      toast.success(`TxnID: ${result.txnId}`);
-      // setBundleList handled by useEffect watching validities
+      toast.success(result.message);
       if (result.validities.length === 0) {
-        toast.warning('No validity list present in DB');
+        toast.warning("No validity list present in DB");
       }
-      localStorage.setItem('validityInputs', JSON.stringify({ opcode, channel, category }));
+      localStorage.setItem(
+        "validityInputs",
+        JSON.stringify({ opcode, channel, languageCode, category })
+      );
     } else {
       toast.error(result.message);
     }
   };
- 
+
   const handleUpdate = async () => {
-    if (!opcode || !channel || !category) {
+    if (!opcode || !channel || !category || !languageCode) {
       Modal.warning({
-        title: 'Missing Info',
-        content: 'Please select OPCODE, CHANNEL, and CATEGORY before updating.',
+        title: "Missing Info",
+        content: "Please select OPCODE, CHANNEL, LANGUAGE, and CATEGORY before updating.",
       });
       return;
     }
- 
+
     const requestPayload = bundleList.map((item, index) => ({
-      valId: index + 1, // override based on position
+      valId: index + 1,
       opcode,
       channel,
+      languageCode,
       category,
       validity: item.validity,
     }));
- 
+
     setUpdateLoading(true);
- 
+
     try {
       const result = await updateValidityAPI(requestPayload);
       if (result.success) {
         Modal.success({
-          title: 'Update Successful',
-          content: result.message || 'Validity list updated successfully!',
+          title: "Update Successful",
+          content: result.message || "Validity list updated successfully!",
         });
       } else {
         Modal.error({
-          title: 'Update Failed',
-          content: result.message || 'Failed to update validity list.',
+          title: "Update Failed",
+          content: result.message || "Failed to update validity list.",
         });
       }
     } catch (error) {
-      console.error('Update Error:', error);
+      console.error("Update Error:", error);
       Modal.error({
-        title: 'Error',
-        content: 'An unexpected error occurred during update.',
+        title: "Error",
+        content: "An unexpected error occurred during update.",
       });
     } finally {
       setUpdateLoading(false);
     }
   };
- 
-  const handleDelete = (index) => {
-    const newList = [...bundleList];
-    newList.splice(index, 1);
-    setBundleList(newList);
-  };
- 
-  const DraggableRow = ({ item, index, moveRow, onDelete }) => {
+
+  const DraggableRow = ({ item, index, moveRow }) => {
     const ref = useRef(null);
- 
+
     const [, drop] = useDrop({
-      accept: 'row',
+      accept: "row",
       hover: (draggedItem) => {
         if (!ref.current || draggedItem.index === index) return;
         moveRow(draggedItem.index, index);
         draggedItem.index = index;
       },
     });
- 
+
     const [{ isDragging }, drag] = useDrag({
-      type: 'row',
+      type: "row",
       item: { index },
       collect: (monitor) => ({
         isDragging: monitor.isDragging(),
       }),
     });
- 
+
     drag(drop(ref));
- 
+
     return (
       <tr
         ref={ref}
@@ -174,77 +164,80 @@ const { data: channelList = [], fetchchnlData } = useChannelHook();
         className="text-center cursor-move"
       >
         <td className="border px-4 py-2 text-center">{index + 1}</td>
-        <td className="border px-4 py-2 text-center">
-          <Button type="primary" size="small">
-            {item.validity}
-          </Button>
-        </td>
-        {/* <td className="border px-4 py-2 text-center">
-          <Button danger size="small" onClick={() => onDelete(index)}>
-            Delete
-          </Button>
-        </td> */}
+        <td className="border px-4 py-2 text-center">{item.validity}</td>
       </tr>
     );
   };
- 
+
   return (
     <DndProvider backend={HTML5Backend}>
-      <div className="absolute overflow-hidden top-14 px-5 inset-0 left-45 border border-gray-200 rounded-xl m-2  ">
+      <div className="absolute overflow-hidden top-14 px-5 inset-0 md:left-45 border border-gray-200 rounded-xl m-2">
         <div className="flex justify-between items-center py-2">
-          <h1 className="py-2  text-2xl text-black">Validity</h1>
-          {/* <Button className="mr-6 items-center text-xl" onClick={() => navigate('/lm/addvalidity')}>
-            <PlusOutlined /> Add Validity
-          </Button> */}
+          <h1 className="py-2 text-2xl text-black">Validity</h1>
         </div>
-        <hr className='border-gray-200'/>
- 
+        <hr className="border-gray-200" />
+
         <div className="flex items-center justify-between border-none rounded-2xl mt-4">
-         
           <div className="flex items-center justify-center gap-4">
-             {/* ------------------------------------------- for opcode */}
-          <div className="flex items-center">
-            <label className="w-18">OPCODE:</label>
-            <Select
-              value={opcode}
-              onChange={(v) => setOpcode(v)}
-              style={{ width: 130 }}
-              placeholder="Select OPCODE"
-            >
-              {opcodes.length ? (
-                opcodes.map((op) => (
-                  <Select.Option key={op.id} value={op.opcode}>
+            {/* OPCODE */}
+            <div className="flex items-center">
+              <label className="w-18">OPCODE:</label>
+              <Select
+                value={opcode}
+                onChange={(v) => setOpcode(v)}
+                style={{ width: 130 }}
+                placeholder="Select OPCODE"
+              >
+                {opcodes.map((op) => (
+                  <Option key={op.id} value={op.opcode}>
                     {op.opcode}
-                  </Select.Option>
-                ))
-              ) : (
-                <Select.Option disabled>No OPCODEs available</Select.Option>
-              )}
-            </Select>
-                </div>
-      {/* ------------------------channel */}
-              <div className="flex items-center">
-                <label className="w-17">Channel:</label>
-                <Select
-                  value={channel}
-                  onChange={(v) => setChannel(v)}
-                  style={{ width: 130 }}
-                  placeholder="Select Channel"
-                >
-                  {channelList.length ? (
-                    channelList.map((chnl) => (
-                      <Option key={chnl.id} value={chnl.channel}>
-                        {chnl.channel}
-                      </Option>
-                    ))
-                  ) : (
-                    <Option disabled>No channels available</Option>
-                  )}
-                </Select>
-              </div>
-          {/* ------------------------------------------------for category */}
-          <div className="flex items-center">
-            {/* <label className="w-20">Category:</label> */}
+                  </Option>
+                ))}
+              </Select>
+            </div>
+
+            {/* Channel */}
+            <div className="flex items-center">
+              <label className="w-17">Channel:</label>
+              <Select
+                value={channel}
+                onChange={(v) => setChannel(v)}
+                style={{ width: 130 }}
+                placeholder="Select Channel"
+              >
+                {channelList.map((chnl) => (
+                  <Option key={chnl.id} value={chnl.channel}>
+                    {chnl.channel}
+                  </Option>
+                ))}
+              </Select>
+            </div>
+
+            {/* Language */}
+            <div className="flex items-center">
+              <label className="w-20">Language:</label>
+              <Select
+  value={languageCode}
+  onChange={(v) => setLanguageCode(v)}
+  style={{ width: 130 }}
+  placeholder="Select Language"
+>
+  {languageList.length > 0 ? (
+    languageList.map((lang) => (
+      <Option key={lang.id} value={lang.languageCode}>
+        {lang.languageCode}
+      </Option>
+    ))
+  ) : (
+    <Option value="" disabled>
+      No languages found
+    </Option>
+  )}
+</Select>
+
+            </div>
+
+            {/* Category */}
             <div className="flex items-center">
               <label className="w-18">Category:</label>
               <Select
@@ -254,62 +247,51 @@ const { data: channelList = [], fetchchnlData } = useChannelHook();
                 placeholder="Select Category"
                 loading={loadingCategories}
               >
-                <Option value="All">All</Option>
-                {categories.length ? (
-                  categories.map((cat) => (
-                    <Option key={cat} value={cat}>
-                      {cat}
-                    </Option>
-                  ))
-                ) : (
-                  <Option disabled>No categories available</Option>
-                )}
+                {categories.map((cat) => (
+                  <Option key={cat} value={cat}>
+                    {cat}
+                  </Option>
+                ))}
               </Select>
             </div>
- 
-          </div>
- 
           </div>
 
-          <div className="flex items-center ">
-            <label className="invisible">Submit</label>
+          <div className="flex items-center">
             <Button type="primary" onClick={handleSubmit} loading={loading}>
               Submit
             </Button>
           </div>
         </div>
- 
-        <div className="mt-5 py-4 ">
-          <div className="flex justify-between items-center mb-4 ">
+
+        <div className="mt-5 py-4">
+          <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-bold mb-2">Validity List</h2>
             <Button loading={updateLoading} type="primary" onClick={handleUpdate}>
               Update
             </Button>
           </div>
- 
+
           <div className="overflow-x-auto">
             <table className="min-w-full border border-gray-200 text-sm">
               <thead>
                 <tr className="bg-gray-200">
                   <th className="border-r px-4 py-2 text-center">Val ID</th>
                   <th className="border-r px-4 py-2 text-center">Validity</th>
-                  {/* <th className=" px-4 py-2 text-center">Action</th> */}
                 </tr>
               </thead>
               <tbody>
                 {bundleList.length > 0 ? (
                   bundleList.map((item, index) => (
                     <DraggableRow
-                      key={item.validity + index}
+                      key={index}
                       item={item}
                       index={index}
                       moveRow={moveRow}
-                      // onDelete={handleDelete}
                     />
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={3} className="text-center py-4">
+                    <td colSpan={2} className="text-center py-4">
                       No validities available
                     </td>
                   </tr>
@@ -322,5 +304,340 @@ const { data: channelList = [], fetchchnlData } = useChannelHook();
     </DndProvider>
   );
 };
- 
+
 export default DumyValid;
+
+
+
+
+
+
+
+
+
+// import React, { useState, useEffect, useRef } from 'react';
+// import { Button, Dropdown, Space, Modal, Select } from 'antd';
+// import { DownOutlined, UserOutlined, PlusOutlined } from '@ant-design/icons';
+// import { useNavigate } from 'react-router-dom';
+// import { DndProvider, useDrag, useDrop } from 'react-dnd';
+// import { HTML5Backend } from 'react-dnd-html5-backend';
+// import useValidityFetch from './ValidHook';
+// import updateValidityAPI from './UpdateValidityRow';
+// import update from 'immutability-helper';
+// import { toast } from 'react-toastify';
+// import useGetopcodeHook from '../Operater/OpcodeHook';
+// import useCategoryFetch from '../Category/CategoryHook';
+// import useChannelHook from "../Channel/GetHook";
+
+ 
+// const { Option } = Select;
+ 
+// // const channelItems = [
+// //   { label: 'USSD', key: 'USSD', icon: <UserOutlined /> },
+// //   { label: 'APP', key: 'APP', icon: <UserOutlined /> },
+// // ];
+ 
+// const DumyValid = () => {
+//   const navigate = useNavigate();
+//   const { validities, loading, fetchValidity } = useValidityFetch();
+ 
+//   const [opcode, setOpcode] = useState('');
+//   const [channel, setChannel] = useState('');
+//   const [category, setCategory] = useState('');
+//   const [bundleList, setBundleList] = useState([]);
+//   const [updateLoading, setUpdateLoading] = useState(false);
+ 
+//   //-------------------------------for opcode
+//   const {
+//     data: opcodes = [],
+//     loading: loadingOpcodes,
+//     error: errorOpcodes,
+//     fetchopData: fetchOpcodes,
+//   } = useGetopcodeHook();
+
+// const { data: channelList = [], fetchchnlData } = useChannelHook();
+
+ 
+//   useEffect(() => {
+//     fetchOpcodes(); // fetch without any params for now
+//         fetchchnlData();
+
+//   }, []);
+ 
+//   //---------------------------------------for category
+//   const { categories = [], fetchCategories, loadingCategories, errorCategories } = useCategoryFetch();
+//   useEffect(() => {
+//     if (opcode && channel) {
+//       fetchCategories(opcode, channel);
+//     }
+//   }, [opcode, channel]);
+ 
+ 
+//   useEffect(() => {
+//   if (Array.isArray(validities)) {
+//     setBundleList(validities);
+//   }
+// }, [validities]);
+ 
+//   const moveRow = (dragIndex, hoverIndex) => {
+//     if (dragIndex === hoverIndex) return;
+//     setBundleList((prevList) =>
+//       update(prevList, {
+//         $splice: [
+//           [dragIndex, 1],
+//           [hoverIndex, 0, prevList[dragIndex]],
+//         ],
+//       })
+//     );
+//   };
+ 
+//   const handleSubmit = async () => {
+//     if (!opcode || !channel || !category) {
+//       toast.warning('Please select OPCODE, CHANNEL, and CATEGORY');
+//       return;
+//     }
+ 
+//     const loadingId = toast.loading('Fetching validities...');
+//     const result = await fetchValidity(opcode, channel, category);
+//     toast.dismiss(loadingId);
+ 
+//     if (result.success) {
+//       toast.success(`TxnID: ${result.txnId}`);
+//       // setBundleList handled by useEffect watching validities
+//       if (result.validities.length === 0) {
+//         toast.warning('No validity list present in DB');
+//       }
+//       localStorage.setItem('validityInputs', JSON.stringify({ opcode, channel, category }));
+//     } else {
+//       toast.error(result.message);
+//     }
+//   };
+ 
+//   const handleUpdate = async () => {
+//     if (!opcode || !channel || !category) {
+//       Modal.warning({
+//         title: 'Missing Info',
+//         content: 'Please select OPCODE, CHANNEL, and CATEGORY before updating.',
+//       });
+//       return;
+//     }
+ 
+//     const requestPayload = bundleList.map((item, index) => ({
+//       valId: index + 1, // override based on position
+//       opcode,
+//       channel,
+//       category,
+//       validity: item.validity,
+//     }));
+ 
+//     setUpdateLoading(true);
+ 
+//     try {
+//       const result = await updateValidityAPI(requestPayload);
+//       if (result.success) {
+//         Modal.success({
+//           title: 'Update Successful',
+//           content: result.message || 'Validity list updated successfully!',
+//         });
+//       } else {
+//         Modal.error({
+//           title: 'Update Failed',
+//           content: result.message || 'Failed to update validity list.',
+//         });
+//       }
+//     } catch (error) {
+//       console.error('Update Error:', error);
+//       Modal.error({
+//         title: 'Error',
+//         content: 'An unexpected error occurred during update.',
+//       });
+//     } finally {
+//       setUpdateLoading(false);
+//     }
+//   };
+ 
+//   const handleDelete = (index) => {
+//     const newList = [...bundleList];
+//     newList.splice(index, 1);
+//     setBundleList(newList);
+//   };
+ 
+//   const DraggableRow = ({ item, index, moveRow, onDelete }) => {
+//     const ref = useRef(null);
+ 
+//     const [, drop] = useDrop({
+//       accept: 'row',
+//       hover: (draggedItem) => {
+//         if (!ref.current || draggedItem.index === index) return;
+//         moveRow(draggedItem.index, index);
+//         draggedItem.index = index;
+//       },
+//     });
+ 
+//     const [{ isDragging }, drag] = useDrag({
+//       type: 'row',
+//       item: { index },
+//       collect: (monitor) => ({
+//         isDragging: monitor.isDragging(),
+//       }),
+//     });
+ 
+//     drag(drop(ref));
+ 
+//     return (
+//       <tr
+//         ref={ref}
+//         style={{ opacity: isDragging ? 0.5 : 1 }}
+//         className="text-center cursor-move"
+//       >
+//         <td className="border px-4 py-2 text-center">{index + 1}</td>
+//         <td className="border px-4 py-2 text-center">
+//           <Button type="primary" size="small">
+//             {item.validity}
+//           </Button>
+//         </td>
+//         {/* <td className="border px-4 py-2 text-center">
+//           <Button danger size="small" onClick={() => onDelete(index)}>
+//             Delete
+//           </Button>
+//         </td> */}
+//       </tr>
+//     );
+//   };
+ 
+//   return (
+//     <DndProvider backend={HTML5Backend}>
+//       <div className="absolute overflow-hidden top-14 px-5 inset-0 md:left-45 border border-gray-200 rounded-xl m-2  ">
+//         <div className="flex justify-between items-center py-2">
+//           <h1 className="py-2  text-2xl text-black">Validity</h1>
+//           {/* <Button className="mr-6 items-center text-xl" onClick={() => navigate('/lm/addvalidity')}>
+//             <PlusOutlined /> Add Validity
+//           </Button> */}
+//         </div>
+//         <hr className='border-gray-200'/>
+ 
+//         <div className="flex items-center justify-between border-none rounded-2xl mt-4">
+         
+//           <div className="flex items-center justify-center gap-4">
+//              {/* ------------------------------------------- for opcode */}
+//           <div className="flex items-center">
+//             <label className="w-18">OPCODE:</label>
+//             <Select
+//               value={opcode}
+//               onChange={(v) => setOpcode(v)}
+//               style={{ width: 130 }}
+//               placeholder="Select OPCODE"
+//             >
+//               {opcodes.length ? (
+//                 opcodes.map((op) => (
+//                   <Select.Option key={op.id} value={op.opcode}>
+//                     {op.opcode}
+//                   </Select.Option>
+//                 ))
+//               ) : (
+//                 <Select.Option disabled>No OPCODEs available</Select.Option>
+//               )}
+//             </Select>
+//                 </div>
+//       {/* ------------------------channel */}
+//               <div className="flex items-center">
+//                 <label className="w-17">Channel:</label>
+//                 <Select
+//                   value={channel}
+//                   onChange={(v) => setChannel(v)}
+//                   style={{ width: 130 }}
+//                   placeholder="Select Channel"
+//                 >
+//                   {channelList.length ? (
+//                     channelList.map((chnl) => (
+//                       <Option key={chnl.id} value={chnl.channel}>
+//                         {chnl.channel}
+//                       </Option>
+//                     ))
+//                   ) : (
+//                     <Option disabled>No channels available</Option>
+//                   )}
+//                 </Select>
+//               </div>
+//           {/* ------------------------------------------------for category */}
+//           <div className="flex items-center">
+//             {/* <label className="w-20">Category:</label> */}
+//             <div className="flex items-center">
+//               <label className="w-18">Category:</label>
+//               <Select
+//                 value={category}
+//                 onChange={(v) => setCategory(v)}
+//                 style={{ width: 130 }}
+//                 placeholder="Select Category"
+//                 loading={loadingCategories}
+//               >
+//                 <Option value="All">All</Option>
+//                 {categories.length ? (
+//                   categories.map((cat) => (
+//                     <Option key={cat} value={cat}>
+//                       {cat}
+//                     </Option>
+//                   ))
+//                 ) : (
+//                   <Option disabled>No categories available</Option>
+//                 )}
+//               </Select>
+//             </div>
+ 
+//           </div>
+ 
+//           </div>
+
+//           <div className="flex items-center ">
+//             <label className="invisible">Submit</label>
+//             <Button type="primary" onClick={handleSubmit} loading={loading}>
+//               Submit
+//             </Button>
+//           </div>
+//         </div>
+ 
+//         <div className="mt-5 py-4 ">
+//           <div className="flex justify-between items-center mb-4 ">
+//             <h2 className="text-xl font-bold mb-2">Validity List</h2>
+//             <Button loading={updateLoading} type="primary" onClick={handleUpdate}>
+//               Update
+//             </Button>
+//           </div>
+ 
+//           <div className="overflow-x-auto">
+//             <table className="min-w-full border border-gray-200 text-sm">
+//               <thead>
+//                 <tr className="bg-gray-200">
+//                   <th className="border-r px-4 py-2 text-center">Val ID</th>
+//                   <th className="border-r px-4 py-2 text-center">Validity</th>
+//                   {/* <th className=" px-4 py-2 text-center">Action</th> */}
+//                 </tr>
+//               </thead>
+//               <tbody>
+//                 {bundleList.length > 0 ? (
+//                   bundleList.map((item, index) => (
+//                     <DraggableRow
+//                       key={item.validity + index}
+//                       item={item}
+//                       index={index}
+//                       moveRow={moveRow}
+//                       // onDelete={handleDelete}
+//                     />
+//                   ))
+//                 ) : (
+//                   <tr>
+//                     <td colSpan={3} className="text-center py-4">
+//                       No validities available
+//                     </td>
+//                   </tr>
+//                 )}
+//               </tbody>
+//             </table>
+//           </div>
+//         </div>
+//       </div>
+//     </DndProvider>
+//   );
+// };
+ 
+// export default DumyValid;

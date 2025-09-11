@@ -18,6 +18,7 @@ const Sidebar = () => {
     { label: "Validity", icon: <FaFileAlt />, path: "/lm/validity" },
     { label: "OPCODE", icon: <FaFile />, path: "/lm/opcodes" },
     { label: "Channel", icon: <FaRegFileAlt />, path: "/lm/channel" }, // Added Channel menu item
+    { label: "Language", icon: <FaRegFileAlt />, path: "/lm/Language" }, 
   ];
 
   return (
@@ -34,9 +35,9 @@ const Sidebar = () => {
 
       {/* Sidebar */}
       <div
-        className={`fixed top-14 left-0  w-45 bg-[#0f1e1e] transition-transform     duration-300 z-40 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0 md:static  pr-3`}
+        className={`fixed top-14 left-0  w-45 bg-[#0f1e1e] transition-transform     duration-300 z-40 
+          ${ isOpen ? "translate-x-0" : "-translate-x-full"}
+           md:translate-x-0 md:static  pr-3`}
       >
         <div className="bar flex flex-col w-[170px]  h-[91.51vh] px-3 py-6 gap-2">
         {/* <div className="absolute inset-0 min-h-screen overflow-y-hidden overflow-x-hidden bg-[#0f1e1e]   px-5"> */}

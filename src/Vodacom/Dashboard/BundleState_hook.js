@@ -10,7 +10,7 @@ const useBundleStats = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await axios.get('http://172.16.130.8:7070/v2/collect/bundle/stats',
+        const response = await axios.get('http://172.16.130.8:7070/v2/collect/bundle/axi/stats',
           {
           headers: {
             Authorization: "1234rt",

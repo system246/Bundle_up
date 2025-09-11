@@ -6,7 +6,7 @@ const useUpdateBundleRow = () => {
 
     try {
       const response = await axios.post(
-        "http://172.16.130.8:7070/v2/collect/bundle/bundleUpdateList", // <-- Your endpoint
+        "http://172.16.130.8:7070/v2/collect/bundle/axi/bundleUpdateList", // <-- Your endpoint
         editedRows,
         {
           headers: {

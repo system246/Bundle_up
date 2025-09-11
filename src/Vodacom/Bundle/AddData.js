@@ -1,7 +1,7 @@
 // AddBundlehook.js
 import axios from "axios";
 
-const API_URL = "http://172.16.130.8:7070/v2/collect/bundle/add-bundle";
+const API_URL = "http://172.16.130.8:7070/v2/collect/bundle/axi/add-bundle";
 
 const useAddBundle = () => {
   const addBundle = async (bundleData) => {

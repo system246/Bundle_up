@@ -38,7 +38,7 @@ const AddChannel = () => {
   };
 
   return (
-    <div className="absolute left-45 top-14 inset-0 px-5 py-4 m-2 ">
+    <div className="absolute md:left-45 top-14 inset-0 px-5 py-4 m-2 ">
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="flex justify-between items-center mb-6">

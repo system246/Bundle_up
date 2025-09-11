@@ -8,7 +8,7 @@ const addOpcodeAPI = async ({ id, opcode }) => {
     };
  
     const response = await axios.post(
-      "http://172.16.130.8:7070/v2/collect/bundle/opcode-add",
+      "http://172.16.130.8:7070/v2/collect/bundle/axi/opcode-add",
       payload
     );
  
